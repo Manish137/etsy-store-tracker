@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Etsy Store Tracker — CedarSparrowPrints</title>
+<style>
+  :root{--bg:#f6f4ef;--card:#fff;--ink:#1d1a16;--mut:#6f6a61;--line:#e3ded2;--acc:#b4552d;--grn:#1e7d46;--red:#b3261e;--amb:#9a6a00;--bar:#e8e2d4;--chip:#efe9db}
+  @media (prefers-color-scheme:dark){:root{--bg:#171512;--card:#221f1b;--ink:#f0ead9;--mut:#a89f8d;--line:#3a362e;--bar:#3a362e;--chip:#2c2822}}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;padding:0 12px 40px}
+  .strip{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0 8px;border-bottom:1px solid var(--line)}
+  .strip .t{font-weight:700;font-size:17px}
+  .strip .r{color:var(--mut);font-size:12.5px;margin-top:2px}
+  .strip .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  button.refresh{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:15px;font-weight:600;min-height:44px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+  .chip{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-size:14px;min-height:40px}
+  .chip.on{background:var(--ink);color:var(--bg);font-weight:700}
+  .chip .p{display:block;font-size:11px;font-weight:400;opacity:.75}
+  .verdict{font-size:16.5px;font-weight:600;margin:10px 0 2px}
+  .cov{display:inline-block;background:var(--chip);border-radius:8px;padding:3px 9px;font-size:12.5px;color:var(--mut);margin:4px 0}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card .lab{font-size:13px;color:var(--mut)}
+  .card .big{font-size:30px;font-weight:800;margin-top:2px}
+  .card .sub{font-size:12.5px;color:var(--mut);margin-top:2px}
+  h2{font-size:15px;margin:20px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  .ads{border:2px solid var(--acc)}
+  .ads.hot{border-color:var(--red)}
+  .ads .big{font-size:32px}
+  .bar{height:12px;background:var(--bar);border-radius:6px;overflow:hidden;margin:6px 0 2px}
+  .bar>i{display:block;height:100%;background:var(--acc)}
+  .bar>i.over{background:var(--red)}
+  .mini{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:13.5px}
+  .mini .nm{flex:0 0 44%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini .bar{flex:1;margin:0}
+  .mini .vl{flex:0 0 auto;font-weight:600}
+  .alltime{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;font-size:17px}
+  .alltime b{font-size:20px}
+  .note{font-size:12.5px;color:var(--mut)}
+  .gapchip{display:inline-block;background:#f3d9a4;color:#5c4300;border-radius:8px;padding:2px 8px;font-size:12.5px;font-weight:600}
+  @media (prefers-color-scheme:dark){.gapchip{background:#4a3a12;color:#f3d9a4}}
+  .trak .row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .trak .row:last-child{border-bottom:0}
+  .bika{background:var(--grn);color:#fff;border-radius:8px;padding:2px 9px;font-weight:700;font-size:13px}
+  .foot{margin-top:22px;font-size:12.5px;color:var(--mut);border-top:1px solid var(--line);padding-top:10px}
+  svg{width:100%;height:auto;display:block}
+  .zero{font-size:15px}
+</style>
+</head>
+<body>
+<div class="strip"><div class="row"><div><div class="t">Etsy Store Tracker</div><div class="r" id="reads">load ho raha hai…</div></div><button class="refresh" onclick="location.reload()">↻ Refresh</button></div></div>
+<div class="chips" id="chips"></div>
+<div class="verdict" id="verdict"></div>
+<div id="cov"></div>
+<div class="grid" id="money"></div>
+<h2>Ads kharcha</h2>
+<div class="card ads" id="ads"></div>
+<h2>Traffic</h2>
+<div class="grid" id="traffic" style="grid-template-columns:1fr 1fr 1fr"></div>
+<h2>Trend</h2>
+<div class="card" id="trend"></div>
+<h2>Listings traction</h2>
+<div class="card trak" id="trak"></div>
+<h2>Live products</h2>
+<div class="card" id="live"></div>
+<div class="foot" id="foot"></div>
+<script>
+const $=s=>document.querySelector(s);
+const fmt$=c=>c==null?null:"$"+(c/100).toFixed(2);
+const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function dlabel(d){const x=new Date(d+"T12:00:00");return DAYS[x.getDay()]+", "+MON[x.getMonth()]+" "+x.getDate()}
+function tlabel(iso){if(!iso)return null;const x=new Date(iso);let h=x.getHours(),m=String(x.getMinutes()).padStart(2,"0"),ap=h>=12?"PM":"AM";h=h%12||12;return MON[x.getMonth()]+" "+x.getDate()+", "+h+":"+m+" "+ap+" PT"}
+function capFor(date){if(date>="2026-12-21"&&date<="2026-12-25")return 1000;if(date>="2026-12-26"&&date<="2027-01-01")return 500;return null}
+let DATA=null,period="today";
+function snap(date){return DATA.snapshots.find(s=>s.date===date)}
+function todayStr(){return DATA.snapshots.map(s=>s.date).sort().slice(-1)[0]}
+function shift(date,n){const x=new Date(date+"T12:00:00");x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)}
+function rangeDates(){const t=todayStr();
+  if(period==="today")return[t]; if(period==="yesterday")return[shift(t,-1)];
+  const n=period==="d7"?7:period==="d30"?30:DATA.snapshots.length;
+  const out=[];for(let i=n-1;i>=0;i--)out.push(shift(t,-i));return out}
+function sum(snaps,k){let v=0,any=false;for(const s of snaps){if(s[k]!=null){v+=s[k];any=true}}return any?v:null}
+function render(){
+  const dates=rangeDates(),snaps=dates.map(d=>snap(d)).filter(Boolean);
+  const isSingle=dates.length===1, s0=snaps[0];
+  const last=DATA.snapshots[DATA.snapshots.length-1];
+  $("#reads").textContent="Etsy · read "+(tlabel(last.etsyReadAt)||"—")+" · Meta Ads · read "+(tlabel(last.metaReadAt)||"—");
+  // chips
+  const t=todayStr(),tb=snap(t);
+  const chip=(id,lab,sub)=>`<button class="chip ${period===id?"on":""}" onclick="period='${id}';render()">${lab}${sub?`<span class="p">${sub}</span>`:""}</button>`;
+  $("#chips").innerHTML=chip("today","Today",tb&&tb.partial?"partial · read at "+tlabel(tb.metaReadAt||tb.etsyReadAt):"")
+    +chip("yesterday","Yesterday")+chip("d7","7 din")+chip("d30","30 din")+chip("all","All-time");
+  // coverage
+  if(!isSingle){const gaps=dates.length-snaps.length+snaps.filter(s=>s.etsyStatus==="gap"||s.metaStatus==="gap").length;
+    $("#cov").innerHTML=`<span class="cov">partial · ${snaps.length} of ${dates.length} days recorded${gaps?` · ${gaps} GAP`:""}</span>`}
+  else $("#cov").innerHTML=s0&&s0.partial?`<span class="cov">partial · read at ${tlabel(s0.metaReadAt||s0.etsyReadAt)||""}</span>`:"";
+  // money
+  const rev=sum(snaps,"revenueCents"),ord=sum(snaps,"orders");
+  const perLab=isSingle?dlabel(dates[0]):(period==="d7"?"last 7 din":period==="d30"?"last 30 din":"all recorded din");
+  $("#money").innerHTML=
+    `<div class="card"><div class="lab">Revenue · ${perLab}</div><div class="big">${rev==null?'<span class="gapchip">data nahi mila</span>':fmt$(rev)}</div></div>`
+   +`<div class="card"><div class="lab">Orders</div><div class="big">${ord==null?'<span class="gapchip">data nahi mila</span>':ord}</div>${ord===0?'<div class="sub zero">is period mein koi sale nahi</div>':""}</div>`;
+  // verdict
+  const mSpend=sum(snaps,"metaSpendCents");
+  $("#verdict").textContent=(isSingle?(period==="today"?"Aaj":"Kal")+" · "+dlabel(dates[0]):perLab)+" — "+(ord==null?"orders ka data nahi mila":ord+" orders, "+(fmt$(rev)||"—")+" revenue")+" · Meta ads "+(mSpend==null?"ka data nahi mila":fmt$(mSpend)+" kharcha")+(s0&&s0.partial?" · din abhi chal raha hai (partial)":"");
+  // ads
+  const cap=isSingle?capFor(dates[0]):dates.reduce((a,d)=>{const c=capFor(d);return c==null?a:(a==null?c:a+c)},null);
+  const lim=4500; let cum=null; for(const s of DATA.snapshots){if(s.metaCumulativeCents!=null)cum=s.metaCumulativeCents}
+  let allT=null,allTRead=null; for(const s of DATA.snapshots){if(s.metaAllTimeCents!=null){allT=s.metaAllTimeCents;allTRead=s.metaReadAt}}
+  const hot=(cap!=null&&mSpend!=null&&mSpend>cap)||(cum!=null&&cum>=lim*0.8);
+  const bar=(v,max)=>{const p=max?Math.min(100,(v/max)*100):0;return `<div class="bar"><i class="${max&&v>max?"over":""}" style="width:${p}%"></i></div>`};
+  let adsHtml=`<div class="lab">Meta Ads · ${perLab}</div><div class="big">${mSpend==null?'<span class="gapchip">data nahi mila</span>':fmt$(mSpend)+(cap!=null?" / "+fmt$(cap):"")}</div>${cap!=null&&mSpend!=null?bar(mSpend,cap):""}`
+    +`<div class="note">Meta account limit ($45 total): ${cum==null?"—":fmt$(cum)+" / "+fmt$(lim)}</div>${cum!=null?bar(cum,lim):""}`;
+  if(isSingle&&s0&&s0.adSets&&s0.adSets.length){adsHtml+=s0.adSets.map(a=>`<div class="mini"><span class="nm">${a.name}</span><span class="bar"><i style="width:${a.budgetCents?Math.min(100,a.spendCents/a.budgetCents*100):0}%"></i></span><span class="vl">${fmt$(a.spendCents)}</span></div><div class="note">${a.status} · ${a.impressions??"—"} imp · ${a.clicks??"—"} clicks</div>`).join("")}
+  if(allT!=null)adsHtml+=`<div class="alltime">All-time Meta Ads spend: <b>${fmt$(allT)}</b><div class="note">(Ads Manager · account lifetime · read ${tlabel(allTRead)||"—"})</div></div>`;
+  const ea=sum(snaps,"etsyAdsSpendCents"),eaV=sum(snaps,"etsyAdsViews"),eaC=sum(snaps,"etsyAdsClicks");
+  adsHtml+=`<div class="alltime">Etsy Ads: <b>${ea==null?'<span class="gapchip">data nahi mila</span>':fmt$(ea)+" / "+fmt$(300*dates.length)}</b><div class="note">${eaV==null?"":eaV+" ad views · "}${eaC==null?"":eaC+" clicks · "}budget $3/day × ${dates.length} din (badha nahi hai)</div></div>`;
+  const adsEl=$("#ads");adsEl.innerHTML=adsHtml;adsEl.classList.toggle("hot",!!hot);
+  // traffic
+  const vis=sum(snaps,"visits"),vie=sum(snaps,"listingViews"),fav=sum(snaps,"favoritesNew");
+  const tc=(l,v)=>`<div class="card"><div class="lab">${l}</div><div class="big" style="font-size:24px">${v==null?'<span class="gapchip">data nahi mila</span>':v}</div></div>`;
+  $("#traffic").innerHTML=tc("Visits",vis)+tc("Listing views",vie)+tc("Favorites (naye)",fav);
+  // trend (last 14 recorded/gap days)
+  const td=[];for(let i=13;i>=0;i--){const d=shift(t,-i);td.push({d,s:snap(d)})}
+  const mx=Math.max(1,...td.map(x=>Math.max(x.s&&x.s.visits||0,x.s&&x.s.listingViews||0)));
+  const X=i=>20+i*(260/13),Yv=v=>86-(v/mx)*72;
+  const line=k=>{let p="",pen=false;td.forEach((x,i)=>{const v=x.s?x.s[k]:null;if(v==null){pen=false;return}p+=(pen?"L":"M")+X(i).toFixed(1)+","+Yv(v).toFixed(1)+" ";pen=true});return p};
+  const dots=td.map((x,i)=>x.s&&x.s.orders?`<circle cx="${X(i)}" cy="${Yv(x.s.orders)}" r="3.5" fill="#1e7d46"/>`:"").join("");
+  const gapTxt=td.some(x=>!x.s||x.s.visits==null)?' <span class="gapchip">kuch din data nahi mila (GAP)</span>':"";
+  $("#trend").innerHTML=`<svg viewBox="0 0 300 96"><path d="${line("visits")}" fill="none" stroke="#b4552d" stroke-width="2"/><path d="${line("listingViews")}" fill="none" stroke="#3366aa" stroke-width="2"/>${dots}</svg><div class="note">Visits (narangi) · Listing views (neela) · Orders (hare dots)${gapTxt}</div>`;
+  // traction: aggregate per listing over selected dates
+  const agg={};for(const s of snaps){for(const l of (s.listings||[])){agg[l.name]=agg[l.name]||{views:0,fav:0,any:false};if(l.views!=null){agg[l.name].views+=l.views;agg[l.name].any=true}if(l.favorites!=null)agg[l.name].fav+=l.favorites}}
+  const soldMap={};for(const s of snaps){for(const it of (s.sold||[])){soldMap[it.name]=(soldMap[it.name]||0)+it.amountCents}}
+  const rows=Object.entries(agg).sort((a,b)=>b[1].views-a[1].views);
+  const mxv=Math.max(1,...rows.map(r=>r[1].views));
+  $("#trak").innerHTML=(rows.length?rows.map(([n,a])=>`<div class="row"><span>${n}${soldMap[n]?` <span class="bika">★ Bika — ${fmt$(soldMap[n])}</span>`:""}</span><span>${a.any?a.views+" views":"—"} · ${a.fav} fav</span></div><div class="bar" style="margin:0 0 4px"><i style="width:${(a.views/mxv)*100}%"></i></div>`).join(""):'<span class="gapchip">data nahi mila</span>')+`<div class="note" style="margin-top:6px">Ranked by views · 0-view listings bhi dikhte hain</div>`;
+  // live products
+  const ctx=last.context||{};
+  $("#live").innerHTML=`<div class="zero"><b>${ctx.listingsActive??"—"} active</b> · ${ctx.listingsDraft??"—"} draft · ${ctx.listingsInactive??"—"} inactive</div><div class="note" style="margin-top:6px">${rows.map(r=>r[0]).join(" · ")}</div>`;
+  // footer
+  $("#foot").innerHTML=`Sources: Etsy Shop Manager (read ${tlabel(last.etsyReadAt)||"—"}) · Meta Ads Manager (read ${tlabel(last.metaReadAt)||"—"})<br>Shop totals: ${ctx.totalOrders??"—"} orders · ${ctx.totalRevenueCents!=null?fmt$(ctx.totalRevenueCents):"—"} revenue · Balance ${ctx.shopBalanceCents!=null?fmt$(ctx.shopBalanceCents):"—"}<br>Caps: $10/day total Dec 21–25 · $5/day total Dec 26–Jan 1 · Etsy Ads $3/day<br>Page data generated: ${DATA.generatedAtLabel||""} — purana number taaza rang mein nahi dikhta; read time hamesha upar hai.`;
+}
+fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{DATA=d;render()}).catch(()=>{document.querySelector("#verdict").innerHTML='<span class="gapchip">data load nahi hua — Refresh dabayein</span>'});
+</script>
+</body>
+</html>
