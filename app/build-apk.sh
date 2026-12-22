@@ -38,9 +38,7 @@ javac -encoding UTF-8 -source 11 -target 11 -classpath "$ANDROID_JAR" -d "$OUT/c
 
 "$BT/d8" --min-api 26 --lib "$ANDROID_JAR" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
 
-cd "$OUT"
-zip -q app-unsigned.apk dex/classes.dex
-cd - > /dev/null
+zip -0 -jq "$OUT/app-unsigned.apk" "$OUT/dex/classes.dex"
 
 "$BT/zipalign" -f 4 "$OUT/app-unsigned.apk" "$OUT/app-aligned.apk"
 if [ ! -f "$HERE/debug.keystore" ]; then
