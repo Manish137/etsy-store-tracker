@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Build the Tracky (Etsy Store Tracker) Android APK. Manual pipeline:
 # aapt2 -> javac -> d8 -> zipalign -> apksigner. No Gradle, no network.
+#
+# Optional credentials (never committed to git):
+#   TRACKY_USER=... TRACKY_PASS=... bash app/build-apk.sh
+# or put TRACKY_USER / TRACKY_PASS in gitignored app/local.auth.
 set -euo pipefail
 
 TOOLING="${ANDROID_TOOLING:-$HOME/workspace/android-tooling}"
@@ -22,7 +26,28 @@ export PATH="$JAVA_HOME/bin:$BT:$PATH"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/out"
 rm -rf "$OUT"
-mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
+mkdir -p "$OUT/gen/shop/stillambitious/tracky" "$OUT/classes" "$OUT/dex"
+
+if [ -f "$HERE/local.auth" ]; then
+    set -a
+    # shellcheck disable=SC1091
+    source "$HERE/local.auth"
+    set +a
+fi
+
+python3 - "$OUT/gen/shop/stillambitious/tracky/AuthConfig.java" <<'PY'
+import json, os, sys
+u = json.dumps(os.environ.get("TRACKY_USER", ""))
+p = json.dumps(os.environ.get("TRACKY_PASS", ""))
+with open(sys.argv[1], "w", encoding="utf-8") as f:
+    f.write(
+        "package shop.stillambitious.tracky;\n"
+        "final class AuthConfig {\n"
+        f"    static final String USER = {u};\n"
+        f"    static final String PASS = {p};\n"
+        "}\n"
+    )
+PY
 
 aapt2 compile --dir "$HERE/res" -o "$OUT/res.zip"
 aapt2 link -o "$OUT/app-unsigned.apk" \
@@ -34,6 +59,7 @@ aapt2 link -o "$OUT/app-unsigned.apk" \
 
 javac -encoding UTF-8 -source 11 -target 11 -classpath "$ANDROID_JAR" -d "$OUT/classes" \
     "$HERE/src/shop/stillambitious/tracky/MainActivity.java" \
+    "$OUT/gen/shop/stillambitious/tracky/AuthConfig.java" \
     "$OUT/gen/shop/stillambitious/tracky/R.java"
 
 "$BT/d8" --min-api 26 --lib "$ANDROID_JAR" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')

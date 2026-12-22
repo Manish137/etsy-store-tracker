@@ -1,3 +1,5 @@
 app/out/
 app/debug.keystore
+app/local.auth
 app/*.apk
+app/*.apk.idsig
