@@ -3,11 +3,21 @@
 # aapt2 -> javac -> d8 -> zipalign -> apksigner. No Gradle, no network.
 set -euo pipefail
 
-TOOLING="$HOME/workspace/android-tooling"
-export JAVA_HOME="$TOOLING/jdk"
-export PATH="$JAVA_HOME/bin:$TOOLING/sdk/build-tools/34.0.0:$PATH"
-ANDROID_JAR="$TOOLING/sdk/platforms/android-34/android.jar"
-BT="$TOOLING/sdk/build-tools/34.0.0"
+TOOLING="${ANDROID_TOOLING:-$HOME/workspace/android-tooling}"
+if [ -d "$TOOLING/sdk" ]; then
+    SDK_ROOT="$TOOLING/sdk"
+    export JAVA_HOME="${JAVA_HOME:-$TOOLING/jdk}"
+else
+    SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android-sdk}}"
+    export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk-amd64}"
+fi
+if [ -d "$SDK_ROOT/build-tools/35.0.0" ]; then
+    BT="$SDK_ROOT/build-tools/35.0.0"
+else
+    BT="$SDK_ROOT/build-tools/34.0.0"
+fi
+ANDROID_JAR="$SDK_ROOT/platforms/android-34/android.jar"
+export PATH="$JAVA_HOME/bin:$BT:$PATH"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/out"
@@ -22,11 +32,11 @@ aapt2 link -o "$OUT/app-unsigned.apk" \
     -A "$HERE/assets" \
     "$OUT/res.zip"
 
-javac -encoding UTF-8 -source 17 -target 17 -classpath "$ANDROID_JAR" -d "$OUT/classes" \
+javac -encoding UTF-8 -source 11 -target 11 -classpath "$ANDROID_JAR" -d "$OUT/classes" \
     "$HERE/src/shop/stillambitious/tracky/MainActivity.java" \
     "$OUT/gen/shop/stillambitious/tracky/R.java"
 
-"$BT/d8" --lib "$ANDROID_JAR" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
+"$BT/d8" --min-api 26 --lib "$ANDROID_JAR" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
 
 cd "$OUT"
 zip -q app-unsigned.apk dex/classes.dex

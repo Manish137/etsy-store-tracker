@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Rising analytics bars inside 66dp safe zone (21..87) -->
+    <path
+        android:fillColor="#F6F4EF"
+        android:pathData="M31,61 L40,61 C41.1,61 42,61.9 42,63 L42,76 C42,77.1 41.1,78 40,78 L31,78 C29.9,78 29,77.1 29,76 L29,63 C29,61.9 29.9,61 31,61 Z" />
+    <path
+        android:fillColor="#F6F4EF"
+        android:pathData="M49.5,51 L58.5,51 C59.6,51 60.5,51.9 60.5,53 L60.5,76 C60.5,77.1 59.6,78 58.5,78 L49.5,78 C48.4,78 47.5,77.1 47.5,76 L47.5,53 C47.5,51.9 48.4,51 49.5,51 Z" />
+    <path
+        android:fillColor="#F6F4EF"
+        android:pathData="M68,40 L77,40 C78.1,40 79,40.9 79,42 L79,76 C79,77.1 78.1,78 77,78 L68,78 C66.9,78 66,77.1 66,76 L66,42 C66,40.9 66.9,40 68,40 Z" />
+    <!-- Upward trend line -->
+    <path
+        android:strokeColor="#FCE8C3"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M32,52 L53,39 L74,28" />
+    <!-- Arrow head -->
+    <path
+        android:strokeColor="#FCE8C3"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M65,27 L75,28 L72,37" />
+</vector>
